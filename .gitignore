@@ -1,0 +1,8 @@
+deadlock
+deadlock.exe
+justica
+justica.exe
+resultados/*
+!resultados/.gitkeep
+__pycache__/
+*.py[cod]

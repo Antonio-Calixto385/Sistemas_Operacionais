@@ -1,0 +1,3 @@
+O cenário A deve encerrar com código 2 após o timeout.
+T1 possui A e aguarda B.
+T2 possui B e aguarda A.

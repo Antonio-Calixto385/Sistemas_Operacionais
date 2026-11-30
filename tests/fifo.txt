@@ -1,0 +1,1 @@
+As aquisições em ordem.csv devem seguir rigorosamente a ordem das solicitações.
