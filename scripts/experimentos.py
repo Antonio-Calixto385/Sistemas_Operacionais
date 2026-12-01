@@ -40,10 +40,22 @@ def registrar_falhas(failures):
 def main():
     repetitions = int(sys.argv[1]) if len(sys.argv) > 1 else 5
     configs = [
-        ["./deadlock.exe", "entradas/recursos.csv", "entradas/tarefas.csv",
+        ["./deadlock", "entradas/recursos.csv", "entradas/tarefas.csv",
          "--estrategia", "solicitacao", "--barreira", "--timeout", "5"],
-        ["./deadlock.exe", "entradas/recursos.csv", "entradas/tarefas.csv",
+        ["./deadlock", "entradas/recursos.csv", "entradas/tarefas.csv",
          "--estrategia", "global", "--timeout", "5"],
+        ["./justica", "--estrategia", "semaforo", "--threads", "5",
+         "--unidades", "1", "--duracao", "10"],
+        ["./justica", "--estrategia", "fifo", "--threads", "5",
+         "--unidades", "1", "--duracao", "10"],
+        ["./justica", "--estrategia", "semaforo", "--threads", "20",
+         "--unidades", "1", "--duracao", "10"],
+        ["./justica", "--estrategia", "fifo", "--threads", "20",
+         "--unidades", "1", "--duracao", "10"],
+        ["./justica", "--estrategia", "semaforo", "--threads", "20",
+         "--unidades", "2", "--duracao", "10"],
+        ["./justica", "--estrategia", "fifo", "--threads", "20",
+         "--unidades", "2", "--duracao", "10"],
     ]
     all_failures = []
     for cmd in configs:
