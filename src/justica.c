@@ -36,7 +36,6 @@ static ThreadStats *stats;
 static int thread_count;
 static int strategy_fifo;
 static pthread_mutex_t stats_mutex=PTHREAD_MUTEX_INITIALIZER;
-static pthread_mutex_t order_mutex=PTHREAD_MUTEX_INITIALIZER;
 static FILE *order_file;
 static uint64_t global_request_seq;
 
@@ -65,11 +64,19 @@ static void grant_waiters(void) {
     }
 }
 
-static bool fifo_acquire(int id,uint64_t *wait_us,uint64_t seq) {
-    Request r={.thread_id=id,.seq=seq,.granted=false,.next=NULL};
+static void fifo_acquire(int id,uint64_t *wait_us) {
+    Request r={.thread_id=id,.granted=false,.next=NULL};
     pthread_cond_init(&r.cond,NULL);
     uint64_t start=monotonic_us();
     pthread_mutex_lock(&fifo_mutex);
+    uint64_t solicitacao=++global_request_seq;
+    r.seq=solicitacao;
+    if (!order_file) order_file=fopen("resultados/ordem.csv","w");
+    if (!order_file) order_file=fopen("ordem.csv","w");
+    if (ftell(order_file)==0)
+        fprintf(order_file,"tipo,sequencia,thread\n");
+    fprintf(order_file,"solicitacao,%llu,%d\n",(unsigned long long)solicitacao,id+1);
+    fflush(order_file);
     atomic_fetch_add(&pending_count,1);
     if (fifo_tail) fifo_tail->next=&r;
     else fifo_head=&r;
@@ -77,10 +84,11 @@ static bool fifo_acquire(int id,uint64_t *wait_us,uint64_t seq) {
     grant_waiters();
     while (!r.granted) pthread_cond_wait(&r.cond,&fifo_mutex);
     atomic_fetch_add(&pending_count,-1);
+    fprintf(order_file,"aquisicao,%llu,%d\n",(unsigned long long)solicitacao,id+1);
+    fflush(order_file);
     pthread_mutex_unlock(&fifo_mutex);
     *wait_us=monotonic_us()-start;
     pthread_cond_destroy(&r.cond);
-    return true;
 }
 
 static void fifo_release(void) {
@@ -92,7 +100,6 @@ static void fifo_release(void) {
 
 static void *worker(void *arg) {
     int id=(int)(intptr_t)arg;
-    uint64_t seq=0;
     for (;;) {
         if (atomic_load(&stop_flag)) break;
         uint64_t start=monotonic_us();
@@ -101,22 +108,8 @@ static void *worker(void *arg) {
         pthread_mutex_unlock(&stats_mutex);
 
         uint64_t wait_us=0;
-        seq++;
         if (strategy_fifo) {
-            pthread_mutex_lock(&order_mutex);
-            if (!order_file) order_file=fopen("resultados/ordem.csv","w");
-            if (!order_file) order_file=fopen("ordem.csv","w");
-            if (ftell(order_file)==0)
-                fprintf(order_file,"tipo,sequencia,thread\n");
-            uint64_t solicitacao=++global_request_seq;
-            fprintf(order_file,"solicitacao,%llu,%d\n",(unsigned long long)solicitacao,id+1);
-            fflush(order_file);
-            pthread_mutex_unlock(&order_mutex);
-            fifo_acquire(id,&wait_us,seq);
-            pthread_mutex_lock(&order_mutex);
-            fprintf(order_file,"aquisicao,%llu,%d\n",(unsigned long long)solicitacao,id+1);
-            fflush(order_file);
-            pthread_mutex_unlock(&order_mutex);
+            fifo_acquire(id,&wait_us);
         } else {
             atomic_fetch_add(&pending_count,1);
             sem_wait(&resource_sem);
