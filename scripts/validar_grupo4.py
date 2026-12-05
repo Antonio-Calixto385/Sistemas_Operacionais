@@ -3,8 +3,16 @@ import os
 import sys
 
 
-def validar_eventos(path):
-    recursos = {"A": 1, "B": 1, "C": 2}
+def carregar_capacidades(path):
+    capacidades = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            capacidades[row["recurso"]] = int(row["quantidade"])
+    return capacidades
+
+
+def validar_eventos(path, recursos_path="entradas/recursos.csv"):
+    recursos = carregar_capacidades(recursos_path)
     ativos = {}
     with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
