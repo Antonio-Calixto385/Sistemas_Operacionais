@@ -175,6 +175,7 @@ int main(int argc,char **argv) {
     for (int i=0;i<thread_count;i++) pthread_create(&threads[i],NULL,worker,(void *)(intptr_t)i);
     sleep((unsigned)duration_s);
     atomic_store(&stop_flag,1);
+    int pendentes_na_parada=atomic_load(&pending_count);
 
     if (strategy_fifo) {
         pthread_mutex_lock(&fifo_mutex);
@@ -204,7 +205,7 @@ int main(int argc,char **argv) {
         fclose(check);
     }
     fprintf(rf,"%s,%d,%d,%d,%d,%.3f\n",strategy,thread_count,units,duration_s,
-            atomic_load(&pending_count),(double)total_acq/duration_s);
+            pendentes_na_parada,(double)total_acq/duration_s);
     fclose(rf);
 
     sem_destroy(&resource_sem);
