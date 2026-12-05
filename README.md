@@ -10,7 +10,7 @@
 
 ## Construção
 
-Baixando a imagem já publicada no Docker Hub:
+Baixando a imagem já publicada no [Docker Hub](https://hub.docker.com/r/arthurmarques0/so2):
 
 ```bash
 docker pull arthurmarques0/so2:latest
