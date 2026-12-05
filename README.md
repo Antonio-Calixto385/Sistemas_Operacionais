@@ -14,15 +14,17 @@ Baixando a imagem já publicada no Docker Hub:
 
 ```bash
 docker pull arthurmarques0/so2:latest
-docker run --rm --cpus=2 -v "${PWD}/entradas:/app/entradas" -v "${PWD}/resultados:/app/resultados" arthurmarques0/so2:latest
+docker run --rm -it --cpus=2 -v "${PWD}/entradas:/app/entradas" -v "${PWD}/resultados:/app/resultados" arthurmarques0/so2:latest
 ```
 
 Ou construindo localmente:
 
 ```bash
 docker build -t grupo4-sistemas-operacionais .
-docker run --rm --cpus=2 -v "${PWD}/entradas:/app/entradas" -v "${PWD}/resultados:/app/resultados" grupo4-sistemas-operacionais
+docker run --rm -it --cpus=2 -v "${PWD}/entradas:/app/entradas" -v "${PWD}/resultados:/app/resultados" grupo4-sistemas-operacionais
 ```
+
+O `-it` abre um shell interativo dentro do container (o `CMD` da imagem é `/bin/bash`).
 
 Dentro do container:
 
