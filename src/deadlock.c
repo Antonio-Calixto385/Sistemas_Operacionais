@@ -207,6 +207,21 @@ static void print_table(void) {
     }
 }
 
+static void write_table_csv(void) {
+    FILE *f=fopen("resultados/tabela_estado.csv","w");
+    if (!f) f=fopen("tabela_estado.csv","w");
+    if (!f) return;
+    fprintf(f,"tarefa,possui,aguarda\n");
+    for (int i=0;i<resource_count+64;i++) {
+        if (table[i].task_id[0]=='\0') break;
+        fprintf(f,"%s,",table[i].task_id);
+        for (int j=0;j<table[i].held_count;j++)
+            fprintf(f,"%s%s",j?";":"",table[i].held[j]);
+        fprintf(f,",%s\n",table[i].waiting);
+    }
+    fclose(f);
+}
+
 int main(int argc,char **argv) {
     if (argc<4) {
         fprintf(stderr,"Uso: %s recursos.csv tarefas.csv --estrategia solicitacao|global [--barreira] [--timeout s]\n",argv[0]);
@@ -247,6 +262,7 @@ int main(int argc,char **argv) {
     }
     if (completed<task_count) {
         print_table();
+        write_table_csv();
         for (int i=0;i<task_count;i++) pthread_cancel(threads[i]);
         fclose(event_file);
         for (int i=0;i<resource_count;i++) sem_destroy(&resources[i].semaphore);
