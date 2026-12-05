@@ -91,6 +91,21 @@ static void fifo_acquire(int id,uint64_t *wait_us) {
     pthread_cond_destroy(&r.cond);
 }
 
+static void write_threads_csv(const char *path) {
+    FILE *tf=fopen(path,"w");
+    if (!tf) return;
+    fprintf(tf,"thread,solicitacoes,aquisicoes,espera_media_ms,espera_max_ms\n");
+    for (int i=0;i<thread_count;i++) {
+        double media=stats[i].aquisicoes ?
+            (double)stats[i].espera_total_us/stats[i].aquisicoes/1000.0 : 0.0;
+        fprintf(tf,"%d,%llu,%llu,%.3f,%.3f\n",i+1,
+                (unsigned long long)stats[i].solicitacoes,
+                (unsigned long long)stats[i].aquisicoes,
+                media,(double)stats[i].espera_max_us/1000.0);
+    }
+    fclose(tf);
+}
+
 static void fifo_release(void) {
     pthread_mutex_lock(&fifo_mutex);
     units_available++;
@@ -170,20 +185,13 @@ int main(int argc,char **argv) {
     }
     for (int i=0;i<thread_count;i++) pthread_join(threads[i],NULL);
 
-    FILE *tf=fopen("resultados/threads.csv","w");
-    if (!tf) tf=fopen("threads.csv","w");
-    fprintf(tf,"thread,solicitacoes,aquisicoes,espera_media_ms,espera_max_ms\n");
+    write_threads_csv("resultados/threads.csv");
+    char tag_path[128];
+    snprintf(tag_path,sizeof(tag_path),"resultados/threads_%s_t%d_u%d.csv",strategy,thread_count,units);
+    write_threads_csv(tag_path);
+
     uint64_t total_acq=0;
-    for (int i=0;i<thread_count;i++) {
-        double media=stats[i].aquisicoes ?
-            (double)stats[i].espera_total_us/stats[i].aquisicoes/1000.0 : 0.0;
-        fprintf(tf,"%d,%llu,%llu,%.3f,%.3f\n",i+1,
-                (unsigned long long)stats[i].solicitacoes,
-                (unsigned long long)stats[i].aquisicoes,
-                media,(double)stats[i].espera_max_us/1000.0);
-        total_acq+=stats[i].aquisicoes;
-    }
-    fclose(tf);
+    for (int i=0;i<thread_count;i++) total_acq+=stats[i].aquisicoes;
 
     FILE *rf=fopen("resultados/resumo_b.csv","a");
     if (!rf) rf=fopen("resumo_b.csv","a");
