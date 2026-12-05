@@ -128,8 +128,8 @@ static void *task_thread(void *arg) {
     for (int i=task->resource_count-1;i>=0;i--) {
         int ri=find_resource(order[i]);
         remove_held(task->id,order[i]);
-        sem_post(&resources[ri].semaphore);
         record_event(task->id,"liberou",order[i]);
+        sem_post(&resources[ri].semaphore);
     }
     __sync_fetch_and_add(&completed,1);
     return NULL;
